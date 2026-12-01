@@ -319,7 +319,7 @@ func resolveLatestProbeVM(ctx context.Context) (probeVMInfo, error) {
 func (s *Server) handleProbeVMImages(w http.ResponseWriter, _ *http.Request) {
 	v := s.probeVM.get()
 	if len(v.DietPi) == 0 { // before the first lookup: the links, without size or date
-		v.DietPi = dietpiImages
+		v.DietPi = offeredDietPiImages(dietpiImages)
 	}
 	writeJSON(w, http.StatusOK, v)
 }

@@ -4753,14 +4753,13 @@ function probeUnraidXml(c: CreatedToken): string {
 // DietPi's images (dietpi.com, never a copy of ours), Debian 13 based: a 64-bit Raspberry Pi (the
 // probe image is arm64), and a mini PC's live UEFI image (not DietPi's installer ISO), written to the
 // disk by the Argus probe installer stick. The core adds each one's size and build date
-// (GET /api/probes/vm-images, "dietpi"); these are the links until it has answered.
-type DietPiImage = { id: string; label: string; name: string; url: string; note?: string; size?: number; date?: number }
+// (GET /api/probes/vm-images, "dietpi"); these are the links until it has answered. A board DietPi
+// has no image for yet (the NEO3 Plus) is in the core's list only once dietpi.com has its image.
+type DietPiImage = { id: string; label: string; name: string; url: string; size?: number; date?: number }
 const DIETPI_IMAGES: DietPiImage[] = [
   { id: 'rpi234', label: 'Raspberry Pi 3, 4 or Zero 2 W', name: 'DietPi_RPi234-ARMv8-Trixie.img.xz', url: 'https://dietpi.com/downloads/images/DietPi_RPi234-ARMv8-Trixie.img.xz' },
   { id: 'rpi5', label: 'Raspberry Pi 5', name: 'DietPi_RPi5-ARMv8-Trixie.img.xz', url: 'https://dietpi.com/downloads/images/DietPi_RPi5-ARMv8-Trixie.img.xz' },
   { id: 'neo3', label: 'NanoPi NEO3', name: 'DietPi_NanoPiNEO3-ARMv8-Trixie.img.xz', url: 'https://dietpi.com/downloads/images/DietPi_NanoPiNEO3-ARMv8-Trixie.img.xz' },
-  { id: 'neo3plus', label: 'NanoPi NEO3 Plus', name: 'DietPi_NanoPiZero2-ARMv8-Trixie.img.xz', url: 'https://dietpi.com/downloads/images/DietPi_NanoPiZero2-ARMv8-Trixie.img.xz',
-    note: "DietPi's NanoPi Zero2 image, which runs the NEO3 Plus until DietPi publishes one of its own" },
   { id: 'pc', label: 'Mini PC (x86-64, UEFI)', name: 'DietPi_NativePC-UEFI-x86_64-Trixie.img.xz', url: 'https://dietpi.com/downloads/images/DietPi_NativePC-UEFI-x86_64-Trixie.img.xz' },
 ]
 
@@ -5046,7 +5045,6 @@ function DietPiSteps({ c, hw, keymap, password, installer, images }: { c: Create
       {step(1, 'Flash DietPi on an SD card', <>
         <span>{hw === 'pi' ? 'Download the image for your Pi and write it with Raspberry Pi Imager (Use custom) or balenaEtcher.' : 'Download the image and write it with balenaEtcher or Rufus.'}</span>
         {imgs.filter((i) => board.images.includes(i.id)).map((i) => <DownloadRow key={i.id} name={i.name} source={dpSource(i, hw === 'pi' ? i.label : '')} size={i.size} href={i.url} />)}
-        {imgs.filter((i) => board.images.includes(i.id) && i.note).map((i) => <span key={i.id} style={{ color: 'var(--faint)' }}>{i.note}: same chip (RK3528A), and its one difference, USB 3 running at USB 2 speed, doesn't matter to a probe. Argus switches to the board's own image once DietPi publishes it.</span>)}
       </>)}
       {step(2, 'Set the probe up in dietpi.txt', <>
         <span>Take the card out and put it back: {board.txtAt} opens as a drive (if Windows shows none, give that partition a letter in Disk Management). Pick the {code('dietpi.txt')} on it here; Argus sets the probe's lines in your browser (the file never leaves it) and gives it back to save over the original.</span>
@@ -5251,7 +5249,8 @@ function AddProbeWizard({ existingNames, onClose, onEnrolled }: { existingNames:
                 <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5, color: 'var(--muted)' }}>
                   Hardware
                   <Select value={dpHw} onChange={(e) => { const hw = e.target.value as DietPiHw; setDpHw(hw); setDpKit(hw !== 'pc') }}>
-                    {Object.entries(DIETPI_BOARDS).map(([v, b]) => <option key={v} value={v}>{b.option}</option>)}
+                    {Object.entries(DIETPI_BOARDS).filter(([, b]) => b.images.some((id) => (vmInfo?.dietpi?.length ? vmInfo.dietpi : DIETPI_IMAGES).some((i) => i.id === id)))
+                      .map(([v, b]) => <option key={v} value={v}>{b.option}</option>)}
                     <option value="pc">Mini PC (x86-64, UEFI)</option>
                   </Select>
                 </label>

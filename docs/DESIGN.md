@@ -2258,14 +2258,17 @@ VM's host tools** (§14c), so it reports OS updates and pending reboots, patches
 its window exactly like a probe VM.
 
 **Add probe.** One method, **DietPi (Raspberry Pi or mini PC)**, replaces "Raspberry Pi field kit":
-the hardware (Raspberry Pi 3/4/Zero 2 W, Raspberry Pi 5, NanoPi NEO3, NanoPi NEO3 Plus, mini PC:
+the hardware (Raspberry Pi 3/4/Zero 2 W, Raspberry Pi 5, NanoPi NEO3, mini PC:
 x86-64 with UEFI) and a **Field kit** switch (on by default for a board on an SD card, off for a mini
 PC). On, the token is a kit token (§14 field kits, as today); off, an ordinary probe that stays at
 its site. The images and their size and build date come from the core (`dietpiimages.go`, a HEAD to
 dietpi.com with the GitHub lookups). **The NEO3 Plus has no DietPi image yet** (MichaIng/DietPi
-discussion 8390): it gets DietPi's **NanoPi Zero2** image (same RK3528A; USB 3 runs at USB 2 speed,
-which a probe doesn't use; Ethernet works), and the core tries `DietPi_NanoPiNEO3Plus-ARMv8-Trixie.img.xz`
-first on every lookup, so the board's own image takes over by itself the day DietPi publishes it.
+discussion 8390), so the wizard does not offer it: the core asks for
+`DietPi_NanoPiNEO3Plus-ARMv8-Trixie.img.xz` on every lookup and the board turns up by itself the day
+DietPi publishes it (a `pending` image in `dietpiimages.go`). It ran DietPi's NanoPi Zero2 image
+until DietPi moved that image to the mainline kernel (2026-11-21): its Zero2 device tree does not
+start a NEO3 Plus (seen on a real board, 2026-12-01), and DietPi's request thread only had reports
+from before that move.
 
 **The kit's two files** (both from the wizard):
 - **The dietpi.txt lines** (`dietpiSettings`): automated first run, hostname = the proxy name, Argus's
