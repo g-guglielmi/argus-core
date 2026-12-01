@@ -72,6 +72,10 @@ source "qemu" "argus-core" {
 
   disk_interface = "virtio"
   net_device     = "virtio-net"
+  // provision.sh ends with fstrim: let the freed blocks leave the image (the build installs Debian's
+  // pending updates, so a good part of the base image's packages is replaced on the way).
+  disk_discard       = "unmap"
+  disk_detect_zeroes = "unmap"
 
   ssh_username = "packer"
   ssh_password = "packer"
@@ -105,6 +109,12 @@ build {
   provisioner "file" {
     source      = "../core/setup-core.sh"
     destination = "/tmp/setup-core.sh"
+  }
+
+  // The app's own browser icon, for the first-boot page's tab (the page inlines it).
+  provisioner "file" {
+    source      = "../../argus/web/public/favicon.png"
+    destination = "/tmp/favicon.png"
   }
 
   // The TLS + tuning lines the first-boot service appends to zabbix_server.conf once the PKI exists.

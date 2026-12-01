@@ -13,6 +13,32 @@ GitHub Release from the matching section below.
 
 ## [Unreleased]
 
+### Changed
+- **Core VM image, first-boot page: the setup code is typed into eight boxes.** Four and four,
+  with the hyphen drawn between them, on the form for a new core and on the restore form: the
+  single field with `XXXX-XXXX` in it left it unclear whether the hyphen is typed (it never had to
+  be). Each character moves on to the next box, and a pasted code fills them all.
+
+### Fixed
+- **Restore at first boot: a check that failed sent you back to the first page with no reason
+  (core VM image).** An archive uploaded without its passphrase, or with a wrong one, could not be
+  opened, and the reason was shown only once: the browser's own request for the page's icon could
+  take it, and you got "What should this VM be?" again. The reason now stays on the form until you
+  try again or go back. The form asks for the passphrase of an encrypted archive before it uploads
+  or fetches anything, the archive you uploaded stays on the VM for the next try (no second
+  upload), and the setup code is not asked for twice.
+- **A new core VM image no longer starts a Debian point release behind.** The image is built on
+  Debian's cloud image and installed none of the updates that came out after it: an image built
+  two days after Debian 13.8 was still 13.7, with security updates pending. The build now installs
+  Debian's pending updates, and a VM made from an older image installs them two minutes after its
+  setup or restore, where it used to wait for Debian's daily run (up to a day). Services that use
+  an updated library restart then; the VM does not reboot (a new kernel waits for the reboot you
+  schedule on the Updates page).
+- **First-boot page: the chosen time zone was hard to read, and the tab had no icon (core VM
+  image).** While you typed in the time zone search, the chosen zone in the list showed light text
+  on a light highlight; it is now dark text on a light blue row, the same whether the list or the
+  search has focus. The page's browser tab shows the Argus icon, the same one as the app.
+
 ## [0.9.31] - 2026-12-01
 
 ### Changed
