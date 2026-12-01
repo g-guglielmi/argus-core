@@ -13,6 +13,8 @@ GitHub Release from the matching section below.
 
 ## [Unreleased]
 
+## [0.9.31] - 2026-12-01
+
 ### Changed
 - **Docs (deploy README): a refreshed Zabbix base image is now a probe release of its own.** The
   probe's CI used to rebuild `:latest` under the same `-rN` when Zabbix published the same version
