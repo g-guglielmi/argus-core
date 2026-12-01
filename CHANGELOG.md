@@ -34,6 +34,10 @@ GitHub Release from the matching section below.
   setup or restore, where it used to wait for Debian's daily run (up to a day). Services that use
   an updated library restart then; the VM does not reboot (a new kernel waits for the reboot you
   schedule on the Updates page).
+- **First-boot page: the chosen time zone was hard to read, and the tab had no icon (core VM
+  image).** While you typed in the time zone search, the chosen zone in the list showed light text
+  on a light highlight; it is now dark text on a light blue row, the same whether the list or the
+  search has focus. The page's browser tab shows the Argus icon, the same one as the app.
 
 ## [0.9.31] - 2026-12-01
 

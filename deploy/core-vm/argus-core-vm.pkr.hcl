@@ -111,6 +111,12 @@ build {
     destination = "/tmp/setup-core.sh"
   }
 
+  // The app's own browser icon, for the first-boot page's tab (the page inlines it).
+  provisioner "file" {
+    source      = "../../argus/web/public/favicon.png"
+    destination = "/tmp/favicon.png"
+  }
+
   // The TLS + tuning lines the first-boot service appends to zabbix_server.conf once the PKI exists.
   provisioner "file" {
     source      = "../core/zabbix_server.conf.snippet"

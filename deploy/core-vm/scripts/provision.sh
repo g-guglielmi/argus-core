@@ -66,6 +66,8 @@ install -D -m 0644 "$FILES/argus-firstboot.service"     /etc/systemd/system/argu
 install -D -m 0644 "$FILES/argus-hostkeys.service"      /etc/systemd/system/argus-hostkeys.service
 install -D -m 0755 "$FILES/argus-core-firstboot.py"     /usr/local/bin/argus-core-firstboot.py
 install -D -m 0600 "$FILES/argus.env.example"           /etc/argus-core/argus.env.example
+# The first-boot page's tab icon: the app's own favicon.
+install -D -m 0644 /tmp/favicon.png                     /usr/local/share/argus-core/favicon.png
 # The TLS + tuning lines first boot appends to zabbix_server.conf once the PKI exists.
 install -D -m 0644 /tmp/zabbix_server.conf.snippet      /etc/argus-core/zabbix_server.conf.snippet
 # First-boot setup state (config + step markers; scrubbed of secrets once setup completes).

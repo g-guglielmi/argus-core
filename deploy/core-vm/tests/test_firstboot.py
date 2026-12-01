@@ -135,6 +135,17 @@ class FormPageTest(unittest.TestCase):
         self.assertIn('<select id="tz" name="timezone">', answered)
         self.assertIn('<option value="Europe/Rome" selected>', answered)
 
+    def test_the_page_carries_the_apps_icon_inline_and_none_when_it_is_missing(self):
+        icon = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..",
+                            "argus", "web", "public", "favicon.png")
+        link = FB.favicon_link(icon)
+        self.assertTrue(link.startswith('<link rel="icon" type="image/png" href="data:image/png;base64,iVBOR'))
+        self.assertEqual(FB.favicon_link(os.path.join(tempfile.mkdtemp(), "none.png")), "")
+        old = FB.FAVICON_LINK
+        FB.FAVICON_LINK = link
+        self.addCleanup(setattr, FB, "FAVICON_LINK", old)
+        self.assertIn(link, FB.form_page(csrf="x"))
+
 
 class SetupCodeTest(unittest.TestCase):
     def setUp(self):

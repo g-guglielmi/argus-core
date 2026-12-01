@@ -41,6 +41,7 @@ Steps are idempotent; a failed run can be retried (same answers) or edited. A re
 resumes automatically. Once done, the service disables itself and hands port 80 to nginx (which then
 just redirects to Argus on :8081). Stdlib only.
 """
+import base64
 import datetime
 import hmac
 import html
@@ -1191,6 +1192,10 @@ STYLE = """
   select.list { height: auto; padding: .3rem; margin-top: .4rem; }
   select.list option { padding: .2rem .5rem; border-radius: 5px; }
   select.list optgroup { color: var(--faint); font-size: .78rem; } select.list optgroup option { color: var(--text); font-size: .95rem; }
+  /* The chosen zone: dark text on a light accent. Chromium paints its own dark grey text on the
+     chosen row while the list has focus (a rule a page cannot override), so the row has to suit it. */
+  select.list option:checked, select.list optgroup option:checked { color: #0e1218;
+    background: #a8dcea linear-gradient(#a8dcea, #a8dcea); }
   .sub.pick { color: var(--text); font-size: .85rem; font-weight: 600; } .sub.pick:empty { display: none; }
   .row { display: flex; gap: .8rem; } .row > div { flex: 1; }
   details { margin-top: 1.2rem; } details summary { cursor: pointer; color: var(--muted); font-size: .85rem; font-weight: 600; }
@@ -1217,7 +1222,23 @@ STYLE = """
 LOGO = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">'
         '<circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19 5a10 10 0 0 1 0 14M5 19A10 10 0 0 1 5 5"/></svg>')
 
-NOSCRIPT_REFRESH = "<noscript><meta http-equiv=refresh content=3></noscript>"
+# The tab icon: the app's own favicon, which the image installs next to this script. Inlined, so the
+# page stays the only thing this server answers with (see do_GET); no icon if the file is missing.
+FAVICON = "/usr/local/share/argus-core/favicon.png"
+
+
+def favicon_link(path=FAVICON):
+    try:
+        with open(path, "rb") as f:
+            data = base64.b64encode(f.read()).decode("ascii")
+    except OSError:
+        return ""
+    return f'<link rel="icon" type="image/png" href="data:image/png;base64,{data}">'
+
+
+FAVICON_LINK = favicon_link()
+
+NOSCRIPT_REFRESH ="<noscript><meta http-equiv=refresh content=3></noscript>"
 
 # The time zone picker: a search field over the list. Without scripts the page still works, the
 # list is then a plain drop-down. Rows are redrawn from what the server sent, never fetched.
@@ -1360,7 +1381,7 @@ def page(body, head_extra=""):
     foot = f"<div class=vm>{vm_line}{src_line}</div>"
     return f"<!doctype html><html lang=en><head><meta charset=utf-8>" \
            f"<meta name=viewport content='width=device-width, initial-scale=1'>" \
-           f"<meta name=color-scheme content='light dark'>{head_extra}" \
+           f"<meta name=color-scheme content='light dark'>{FAVICON_LINK}{head_extra}" \
            f"<title>Argus core setup</title><style>{STYLE}</style></head><body>" \
            f"<div class=card><div class=brand>{LOGO}<div>Argus<small>Core setup</small></div></div>{body}{foot}</div></body></html>"
 
