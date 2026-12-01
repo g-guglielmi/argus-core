@@ -19,6 +19,13 @@ GitHub Release from the matching section below.
   again, so Unraid and Dockhand offered an update that the Probes page did not show. Such a rebuild
   now takes the next revision (argus-probe CI), and Argus offers it like any other probe update.
 
+### Fixed
+- **Add probe no longer offers the NanoPi NEO3 Plus until DietPi publishes an image for it.** The
+  wizard gave it DietPi's NanoPi Zero2 image, which ran the board until DietPi moved that image to
+  the mainline kernel on 2026-11-21: a NEO3 Plus no longer starts on it (seen on a real board).
+  Argus still looks for DietPi's own NEO3 Plus image on every check and offers the board again by
+  itself the day it is out. Probes already running on the Zero2 image are not affected by this.
+
 ## [0.9.30] - 2026-11-23
 
 ### Added

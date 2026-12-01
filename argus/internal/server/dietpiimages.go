@@ -18,16 +18,13 @@ type dietpiImage struct {
 	Label string `json:"label"` // what it is for
 	Name  string `json:"name"`  // the file name
 	URL   string `json:"url"`
-	Note  string `json:"note,omitempty"` // why this image, when it is a stand-in for the board's own
 	Size  int64  `json:"size,omitempty"` // bytes, 0 when unknown
 	Date  int64  `json:"date,omitempty"` // when it was built (Last-Modified, unix seconds), 0 when unknown
 
-	// own is the board's own image when the one above is a stand-in: once dietpi.com has it, it
-	// takes the stand-in's place (and the note goes).
-	own *dietpiOwn
+	// pending: DietPi has announced no image for this board yet. It is offered only once the download
+	// server has it, so the board turns up in the wizard by itself the day DietPi publishes it.
+	pending bool
 }
-
-type dietpiOwn struct{ Name, URL string }
 
 const dietpiImageURL = "https://dietpi.com/downloads/images/"
 
@@ -41,38 +38,49 @@ var dietpiImages = []dietpiImage{
 		URL: dietpiImageURL + "DietPi_RPi5-ARMv8-Trixie.img.xz"},
 	{ID: "neo3", Label: "NanoPi NEO3", Name: "DietPi_NanoPiNEO3-ARMv8-Trixie.img.xz",
 		URL: dietpiImageURL + "DietPi_NanoPiNEO3-ARMv8-Trixie.img.xz"},
-	// DietPi has no NEO3 Plus image yet (MichaIng/DietPi discussion 8390): its NanoPi Zero2 image runs
-	// the board (same RK3528A; USB 3 runs at USB 2 speed, which a probe doesn't use).
-	{ID: "neo3plus", Label: "NanoPi NEO3 Plus", Name: "DietPi_NanoPiZero2-ARMv8-Trixie.img.xz",
-		URL:  dietpiImageURL + "DietPi_NanoPiZero2-ARMv8-Trixie.img.xz",
-		Note: "DietPi's NanoPi Zero2 image, which runs the NEO3 Plus until DietPi publishes one of its own",
-		own:  &dietpiOwn{Name: "DietPi_NanoPiNEO3Plus-ARMv8-Trixie.img.xz", URL: dietpiImageURL + "DietPi_NanoPiNEO3Plus-ARMv8-Trixie.img.xz"}},
+	// DietPi has no NEO3 Plus image yet (MichaIng/DietPi discussion 8390). Its NanoPi Zero2 image ran
+	// the board until DietPi moved it to the mainline kernel (2026-11-21), whose Zero2 device tree
+	// does not start a NEO3 Plus (seen on a real board). So the board waits for its own image.
+	{ID: "neo3plus", Label: "NanoPi NEO3 Plus", Name: "DietPi_NanoPiNEO3Plus-ARMv8-Trixie.img.xz",
+		URL: dietpiImageURL + "DietPi_NanoPiNEO3Plus-ARMv8-Trixie.img.xz", pending: true},
 	{ID: "pc", Label: "Mini PC (x86-64, UEFI)", Name: "DietPi_NativePC-UEFI-x86_64-Trixie.img.xz",
 		URL: dietpiImageURL + "DietPi_NativePC-UEFI-x86_64-Trixie.img.xz"},
 }
 
-// headDietPiImages asks the download server about each image at once. A stand-in is replaced by the
-// board's own image as soon as that exists. One it can't reach keeps its name and link, without size
-// or date: the wizard then shows just those.
+// headDietPiImages asks the download server about each image at once. One it can't reach keeps its
+// name and link, without size or date: the wizard then shows just those. A pending one is left out
+// unless the server has it: a board is never offered an image that may not be there.
 func headDietPiImages(ctx context.Context, imgs []dietpiImage) []dietpiImage {
 	out := append([]dietpiImage(nil), imgs...)
+	found := make([]bool, len(out))
 	var wg sync.WaitGroup
 	for i := range out {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			if o := out[i].own; o != nil {
-				if size, date, ok := headImage(ctx, o.URL); ok {
-					out[i].Name, out[i].URL, out[i].Note, out[i].Size, out[i].Date = o.Name, o.URL, "", size, date
-					return
-				}
-			}
 			if size, date, ok := headImage(ctx, out[i].URL); ok {
-				out[i].Size, out[i].Date = size, date
+				out[i].Size, out[i].Date, found[i] = size, date, true
 			}
 		}()
 	}
 	wg.Wait()
+	kept := out[:0]
+	for i, img := range out {
+		if !img.pending || found[i] {
+			kept = append(kept, img)
+		}
+	}
+	return kept
+}
+
+// offeredDietPiImages is the list before the first lookup: the images that need none.
+func offeredDietPiImages(imgs []dietpiImage) []dietpiImage {
+	out := []dietpiImage{}
+	for _, img := range imgs {
+		if !img.pending {
+			out = append(out, img)
+		}
+	}
 	return out
 }
 

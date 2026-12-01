@@ -222,10 +222,10 @@ probe no longer needs `gen-certs.sh` or manual proxy registration:
 
 **A probe on its own box: DietPi (Raspberry Pi or mini PC).** The **DietPi (Raspberry Pi or mini
 PC)** method in Add probe puts the probe on a 64-bit Raspberry Pi (3, 4, 5 or Zero 2 W), a NanoPi
-NEO3 or NEO3 Plus, or an x86-64 mini PC with UEFI, on a network cable. Like a probe VM it reports and
-applies its security updates and reboots only in its reboot window (DESIGN 14a, 14c). The NEO3 Plus
-runs DietPi's NanoPi Zero2 image until DietPi publishes one of its own (the wizard switches by
-itself). With **Field kit** on (the default for a board on an SD card) the token makes it a field kit from its first boot, so it dials the Field kit core host and
+NEO3, or an x86-64 mini PC with UEFI, on a network cable. Like a probe VM it reports and
+applies its security updates and reboots only in its reboot window (DESIGN 14a, 14c). The NanoPi
+NEO3 Plus waits for DietPi's own image: the wizard offers it by itself the day DietPi publishes
+one (DietPi's Zero2 image no longer starts it). With **Field kit** on (the default for a board on an SD card) the token makes it a field kit from its first boot, so it dials the Field kit core host and
 needs the Public URL and `:10051` reachable from the networks it goes to.
 
 The kit is two files:

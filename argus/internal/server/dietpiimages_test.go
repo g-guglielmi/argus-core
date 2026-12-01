@@ -11,9 +11,9 @@ import (
 )
 
 // The download server's size and Last-Modified land on each image; one it can't answer for keeps
-// its name and link only; a stand-in gives way to the board's own image once that exists.
+// its name and link only; a board DietPi has no image for yet turns up once the server has it.
 func TestHeadDietPiImages(t *testing.T) {
-	published := map[string]bool{"/a.img.xz": true, "/zero2.img.xz": true}
+	published := map[string]bool{"/a.img.xz": true}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodHead {
 			t.Errorf("method %s, want HEAD", r.Method)
@@ -29,26 +29,35 @@ func TestHeadDietPiImages(t *testing.T) {
 	imgs := []dietpiImage{
 		{ID: "pc", Name: "a.img.xz", URL: srv.URL + "/a.img.xz"},
 		{ID: "gone", Name: "missing.img.xz", URL: srv.URL + "/missing.img.xz"},
-		{ID: "neo3plus", Name: "zero2.img.xz", URL: srv.URL + "/zero2.img.xz", Note: "a stand-in",
-			own: &dietpiOwn{Name: "neo3plus.img.xz", URL: srv.URL + "/neo3plus.img.xz"}},
+		{ID: "neo3plus", Name: "neo3plus.img.xz", URL: srv.URL + "/neo3plus.img.xz", pending: true},
 	}
 	got := headDietPiImages(context.Background(), imgs)
+	if len(got) != 2 {
+		t.Fatalf("a pending board with no image on the server is not offered: %+v", got)
+	}
 	if got[0].Size != 299179372 || got[0].Date != 1792682483 {
 		t.Fatalf("pc: %+v", got[0])
 	}
-	if got[1].Size != 0 || got[1].Date != 0 || got[1].URL == "" {
+	if got[1].ID != "gone" || got[1].Size != 0 || got[1].Date != 0 || got[1].URL == "" {
 		t.Fatalf("a missing image: %+v", got[1])
-	}
-	if got[2].Name != "zero2.img.xz" || got[2].Note == "" || got[2].Size == 0 {
-		t.Fatalf("no own image yet, the stand-in stays: %+v", got[2])
 	}
 
 	published["/neo3plus.img.xz"] = true
 	got = headDietPiImages(context.Background(), imgs)
-	if got[2].Name != "neo3plus.img.xz" || got[2].URL != srv.URL+"/neo3plus.img.xz" || got[2].Note != "" || got[2].Size == 0 {
-		t.Fatalf("the board's own image is out, it takes over: %+v", got[2])
+	if len(got) != 3 || got[2].ID != "neo3plus" || got[2].Size == 0 {
+		t.Fatalf("DietPi published the board's image, it is offered: %+v", got)
 	}
-	if imgs[2].Name != "zero2.img.xz" {
+	if len(imgs) != 3 || imgs[2].Size != 0 {
 		t.Fatal("the list itself must not change")
+	}
+	for _, img := range offeredDietPiImages(dietpiImages) {
+		if img.ID == "neo3plus" {
+			t.Fatal("before the first lookup a pending board is not offered either")
+		}
+	}
+	for _, img := range dietpiImages {
+		if img.ID == "neo3plus" && (!img.pending || img.Name != "DietPi_NanoPiNEO3Plus-ARMv8-Trixie.img.xz") {
+			t.Fatalf("the NEO3 Plus waits for DietPi's own image: %+v", img)
+		}
 	}
 }
