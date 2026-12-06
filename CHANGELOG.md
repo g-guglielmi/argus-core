@@ -13,6 +13,8 @@ GitHub Release from the matching section below.
 
 ## [Unreleased]
 
+## [0.9.32] - 2026-12-06
+
 ### Fixed
 - **A field kit that doesn't come back from a reboot now alerts.** A field kit's going quiet never
   alerted, since a kit away is expected, so a Raspberry Pi kit that patched itself, rebooted in its
