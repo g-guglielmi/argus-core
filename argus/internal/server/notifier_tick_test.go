@@ -42,6 +42,10 @@ type tickEnv struct {
 	ran      map[string]int   // hours each sensor read running (hourly trends), 48 when not set
 	off      []string         // sensors Argus switched off
 	lostSecs map[string]int64 // how long ago each lost sensor's discovery last found it, 4 h when not set
+	// kit makes host 10 the Probe host of field kit proxy-kit1 (proxy 5): kitquiet_test.go.
+	kit    bool
+	expr   map[string]string // a problem's trigger expression, by event, when not the default
+	dbPath string
 }
 
 func (e *tickEnv) lostAgo(id string) int64 {
@@ -63,7 +67,7 @@ func newTickEnv(t *testing.T, ping, running string, problems []tickProblem) *tic
 	ranCache.Lock()
 	ranCache.m = map[string]ranEntry{} // each run reads its own sensors' hours
 	ranCache.Unlock()
-	e := &tickEnv{t: t, problems: problems, lost: map[string]bool{}, on: map[string]bool{}, ran: map[string]int{}, lostSecs: map[string]int64{}}
+	e := &tickEnv{t: t, problems: problems, lost: map[string]bool{}, on: map[string]bool{}, ran: map[string]int{}, lostSecs: map[string]int64{}, expr: map[string]string{}}
 	now := time.Now().Unix()
 	host := []map[string]string{{"hostid": "10", "name": "adguard1", "status": "0"}}
 	items := map[string]map[string]string{
@@ -92,8 +96,12 @@ func newTickEnv(t *testing.T, ping, running string, problems []tickProblem) *tic
 		case "trigger.get":
 			var out []map[string]any
 			for i, p := range e.problems {
+				expr := "max(/adguard1/" + p.key + ",#3)=0"
+				if x, ok := e.expr[p.event]; ok {
+					expr = x
+				}
 				out = append(out, map[string]any{
-					"triggerid": itoa64(int64(900 + i)), "expression": "max(/adguard1/" + p.key + ",#3)=0",
+					"triggerid": itoa64(int64(900 + i)), "expression": expr,
 					"hosts": host, "items": []map[string]string{{"itemid": p.itemID, "key_": p.key, "flags": "4"}},
 				})
 			}
@@ -116,7 +124,15 @@ func newTickEnv(t *testing.T, ping, running string, problems []tickProblem) *tic
 			}
 			result = out
 		case "host.get":
-			result = []map[string]any{{"hostid": "10", "name": "adguard1", "status": "0", "proxyid": "0", "hostgroups": []map[string]string{{"groupid": "1", "name": "site1"}}}}
+			proxy := "0"
+			if e.kit {
+				proxy = "5"
+			}
+			result = []map[string]any{{"hostid": "10", "name": "adguard1", "status": "0", "proxyid": proxy, "hostgroups": []map[string]string{{"groupid": "1", "name": "site1"}}}}
+		case "proxy.get":
+			if e.kit {
+				result = []map[string]string{{"proxyid": "5", "name": "proxy-kit1", "lastaccess": "0"}}
+			}
 		case "item.get":
 			if f, ok := req.Params["filter"].(map[string]any); ok {
 				if _, many := f["key_"].([]any); many { // the master sensors, by key
@@ -160,7 +176,8 @@ func newTickEnv(t *testing.T, ping, running string, problems []tickProblem) *tic
 	}))
 	t.Cleanup(mock.Close)
 
-	st, err := store.Open(filepath.Join(t.TempDir(), "t.db"))
+	e.dbPath = filepath.Join(t.TempDir(), "t.db")
+	st, err := store.Open(e.dbPath)
 	if err != nil {
 		t.Fatal(err)
 	}

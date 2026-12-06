@@ -467,7 +467,7 @@ func notifyTick(ctx context.Context, st *store.Store, zbx *zabbix.Client, logger
 	settle := int64(mgr.Settle() / time.Second)
 	noteMastersDown(masterDown(problems, targets), time.Now().Unix())
 	masters := loadMasters(ctx, st, zbx, hosts, problems, targets, settle)
-	kitHere := kitProbeHosts(ctx, st, zbx, masters)
+	kitHere := kitStates(ctx, st, zbx, masters, windowClock(mgr))
 	grace := int64(flapDelay / time.Second)
 	if grace < minHoldGraceSecs {
 		grace = minHoldGraceSecs
@@ -599,8 +599,13 @@ func notifyTick(ctx context.Context, st *store.Store, zbx *zabbix.Client, logger
 		}
 		_, isAcked := acked[p.EventID]
 		isNoData := strings.Contains(t.Expression, "nodata(")
-		if isNoData && kitHere[hostID] {
-			alertable = false // a field kit away is expected: its not reporting never alerts (kithosts.go)
+		kitWhy := ""
+		if k, isKit := kitHere[hostID]; isKit && isNoData {
+			// A field kit away is expected: its not reporting alerts only when it went quiet for a
+			// reboot and hasn't come back, or its probe stopped while it checks in (kitquiet.go).
+			if kitWhy = k.alertWhy(atoi64(p.Clock), now.Unix()); kitWhy == "" {
+				alertable = false
+			}
 		}
 
 		stt, seen := states[p.EventID]
@@ -773,6 +778,9 @@ func notifyTick(ctx context.Context, st *store.Store, zbx *zabbix.Client, logger
 		value, units := reading(ctx, zbx, itemID, isNoData, now.In(loc))
 		if r, ok := synth.readings[p.EventID]; ok {
 			value, units = r, "" // Zabbix's reason says more than the sensor's stale value
+		}
+		if kitWhy != "" {
+			value = withReason(value, kitWhy)
 		}
 		base := notify.Event{
 			Kind: "problem", Severity: sev, State: severityState(sev),

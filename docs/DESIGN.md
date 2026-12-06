@@ -3152,8 +3152,20 @@ plane; the probe checks in and converges.
   core host. The wizard edits the card's own `dietpi.txt` in the browser (DietPi reads its own lines
   from it, so Argus never ships a copy that would age) and generates `Automation_Custom_Script.sh`,
   which DietPi runs once after installing Docker: the probe and its sidecar, then the spent token
-  scrubbed from the card. **Away** (`kithosts.go`): a kit's not reporting (the nodata problems on its
-  Probe host) never alerts, and its hosts' alerts are held by its site's probe as any probe's are.
+  scrubbed from the card. **Away** (`kithosts.go`, `kitquiet.go`): a kit's not reporting (the nodata
+  problems on its Probe host) doesn't alert, and its hosts' alerts are held by its site's probe as
+  any probe's are. Two silences are faults all the same and alert like any probe's, with the reason
+  on the alert's reading line: it went quiet for a reboot and is still gone 15 minutes later (its
+  last check-in fell in its reboot window, own or the fleet's, read on the core's clock, from 2
+  minutes before to 12 after, with a reboot pending at its last OS report; or within 10 minutes of a
+  Reboot now handed to it; or its host reported "rebooting" then), or it still checks in (within 7
+  minutes: the updater alone checks in every 5) while its probe has sent Zabbix nothing for 10
+  minutes. The VM writes "rebooting" to its result file but reports it only after it boots, so a kit
+  that never comes back is known by its window. Any other silence of 15 minutes is a system notice
+  condition (`kit-quiet:<proxy>`, warning, "Field kit X went quiet", all-clear "Field kit X is
+  back"); one already quiet for over a day when Argus first sees it holds without being told (kits
+  away before this existed). Found in December 2026: a Raspberry Pi kit patched itself, rebooted in
+  its window, never booted again, and was noticed by chance two days later.
   Once it has been away (Zabbix's `lastaccess`) longer than the **Field kit hosts kept for** days
   (`ARGUS_PROBE_KIT_HOSTS_DAYS`, default 14, 0 = never), an hourly job removes the hosts its proxy
   monitors, its own Probe host aside: `host.delete` in Zabbix, then their rows in Argus's host
