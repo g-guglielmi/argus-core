@@ -22,6 +22,9 @@ GitHub Release from the matching section below.
   Zones are named by a city, and the city is not always the one you would guess (India is
   Kolkata, Vietnam is Ho Chi Minh): the list now reads Tokyo, Japan (UTC+09:00), and typing a
   country (italy, japan, united kingdom) finds its zones. The zone saved is the same as before.
+- **Dependencies**: modernc.org/sqlite 1.63.0, golang.org/x/net 0.63.0, gopdf 0.38.7, vite 8.4.0,
+  @types/react 19.3.3; in CI actions/setup-go 7.1.0, softprops/action-gh-release 3.0.5 and
+  sigstore/cosign-installer 4.1.4.
 
 ### Fixed
 - **Restore at first boot: a check that failed sent you back to the first page with no reason
