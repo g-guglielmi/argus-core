@@ -2818,10 +2818,13 @@ one-form setup page on `http://<vm>/` (hostname · console keymap · timezone ·
 password, with per-role overrides under Advanced) and then configures everything behind a live,
 ground-truth progress page (idempotent steps; retry/edit on failure; reboot-safe resume). The
 timezone list is not written by hand: it is the VM's own zone database (`zone.tab`, one row per
-country and zone, so every country finds its own name), grouped by area, each zone with its offset
-from UTC today, and a form nobody has answered starts on the browser's zone. A search field over
-the list narrows it as you type (a word is the start of a word of the zone, a word with a digit
-is an offset); it is the page's script that shows it, so without scripts the list is a plain
+country and zone, so every country finds its own name), grouped by area, each zone with its
+country (`iso3166.tab`; left out where the place already names it) and its offset from UTC today,
+and a form nobody has answered starts on the browser's zone. A search field over the list narrows
+it as you type (a word is the start of a word of the zone or its country, accents ignored, a few
+common names the database spells its own way kept as hidden search words: `united kingdom` for
+Britain (UK); a word with a digit is an offset), and a zone that matches whole words is
+the one chosen (`india` is Kolkata, though the Indiana zones match too); it is the page's script that shows it, so without scripts the list is a plain
 drop-down. The steps:
 
 1. **system** - hostname/tz/keymap + the local Debian sudo user (console + SSH access; password

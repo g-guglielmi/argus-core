@@ -45,8 +45,9 @@ step by step on the same progress page: see
 The setup page collects: **hostname**, **console keyboard layout**, **timezone**, and one
 **administrator email + password** (under *Advanced*: a separate password per role, the Linux
 username, and the Public URL). The timezone list is every zone of the VM's own zone database
-(about 420 names, grouped by area, each with its offset from UTC today) under a search field:
-type a city, an area or an offset (`rome`, `new york`, `asia`, `+05:30`). It starts on the zone
+(about 420 names, grouped by area, each with its country and its offset from UTC today) under a
+search field: type a city, a country, an area or an offset (`rome`, `italy`, `asia`, `+05:30`).
+It starts on the zone
 of the browser you opened the page with. Then, step by step, with live progress and ground-truth
 checks:
 

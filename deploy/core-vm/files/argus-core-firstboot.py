@@ -1303,9 +1303,14 @@ TZ_SCRIPT = """<script>
   var sel = document.getElementById("tz"), q = document.getElementById("tzq"), line = document.getElementById("tzc");
   if (!sel || !q) return;
   var rows = [], i;
+  // Lower case, no accents (cote finds the Ivory Coast, written with its accent), no underscores.
+  function fold(s) {
+    s = s.toLowerCase().replace(/_/g, " ");
+    return s.normalize ? s.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "") : s;
+  }
   for (i = 0; i < sel.options.length; i++) {
     var o = sel.options[i], g = o.parentNode.tagName === "OPTGROUP" ? o.parentNode.label : "";
-    var k = (o.value + " " + g + " " + o.text).toLowerCase().replace(/_/g, " ");
+    var k = fold(o.value + " " + g + " " + o.text + " " + (o.getAttribute("data-s") || ""));
     rows.push({v: o.value, t: o.text, g: g, k: k, w: k.split(/[\\s\\/,()]+/)});
   }
   // A search word is the start of a word of the zone (ro finds Rome, not every zone of Europe); one
@@ -1315,14 +1320,20 @@ TZ_SCRIPT = """<script>
     for (var j = 0; j < r.w.length; j++) if (r.w[j].indexOf(word) === 0) return true;
     return false;
   }
+  // Every word is a whole word of the zone: india is India's zone, not Indiana's or the Indian Ocean's,
+  // which stay in the list but are not the one chosen.
+  function whole(r, words) {
+    for (var j = 0; j < words.length; j++) if (!/[0-9]/.test(words[j]) && r.w.indexOf(words[j]) < 0) return false;
+    return words.length > 0;
+  }
   function row(v) { for (var j = 0; j < rows.length; j++) if (rows[j].v === v) return rows[j]; return null; }
   function say() {
     var r = row(sel.value), off = r ? /\\(UTC[^)]*\\)$/.exec(r.t) : null;
     if (line) line.textContent = r ? "Selected: " + r.v + (off && r.g ? " " + off[0] : "") : "";
   }
   function draw() {
-    var words = q.value.toLowerCase().replace(/_/g, " ").split(/\\s+/).filter(Boolean);
-    var keep = sel.value, first = "", hit = false, name = null, group = null;
+    var words = fold(q.value).split(/\\s+/).filter(Boolean);
+    var keep = sel.value, first = "", best = "", hit = false, keepWhole = false, name = null, group = null;
     sel.textContent = "";
     rows.forEach(function (r) {
       for (var j = 0; j < words.length; j++) if (!has(r, words[j])) return;
@@ -1332,8 +1343,11 @@ TZ_SCRIPT = """<script>
         group.appendChild(o);
       } else sel.appendChild(o);
       if (!first) first = r.v;
-      if (r.v === keep) hit = true;
+      if (!best && whole(r, words)) best = r.v;
+      if (r.v === keep) { hit = true; keepWhole = whole(r, words); }
     });
+    // The choice moves to a zone that matches whole words, unless the one chosen already does.
+    if (best && !keepWhole) { hit = true; keep = best; }
     if (!first) {
       // Nothing matches: the choice made so far stays, and stays what the form sends.
       var none = new Option("No time zone matches", ""), r = row(keep);
@@ -1406,6 +1420,33 @@ def valid_zone(name, root=ZONEINFO):
     return os.path.isfile(os.path.join(root, *parts))
 
 
+# Search words for a country the database names its own way (Britain (UK)): matched, never shown.
+COUNTRY_ALSO = {"GB": "united kingdom england scotland wales", "US": "usa", "AE": "uae",
+                "CZ": "czechia", "NL": "holland"}
+
+
+def zone_countries(root=ZONEINFO):
+    """Each zone's country, {zone: (code, name)} (Europe/Rome: IT, Italy): zone.tab gives the code,
+    iso3166.tab the name, both from the VM's zone database. Empty when either can't be read: the list
+    then shows the places alone, as it did before."""
+    try:
+        with open(os.path.join(root, "iso3166.tab"), encoding="utf-8") as f:
+            names = {}
+            for line in f:
+                cols = line.rstrip("\n").split("\t")
+                if not line.startswith("#") and len(cols) >= 2 and cols[1].strip():
+                    names[cols[0].strip()] = cols[1].strip()
+        out = {}
+        with open(os.path.join(root, "zone.tab"), encoding="utf-8") as f:
+            for line in f:
+                cols = line.rstrip("\n").split("\t")
+                if not line.startswith("#") and len(cols) >= 3 and cols[0].strip() in names:
+                    out[cols[2].strip()] = (cols[0].strip(), names[cols[0].strip()])
+        return out
+    except (OSError, UnicodeError):
+        return {}
+
+
 def zone_names(root=ZONEINFO):
     """Every zone of the VM's zone database, UTC aside, sorted.
 
@@ -1442,10 +1483,13 @@ def utc_offset(name, now=None):
 
 
 def timezone_options(selected, root=ZONEINFO, now=None):
-    """The time zone list: UTC, then every zone under its area (Europe: Rome (UTC+01:00)). The value
-    stays the database's name. A chosen zone the list does not carry (an old alias from a seed disk)
-    keeps a row of its own, so a redraw of the form never swaps it for another one."""
+    """The time zone list: UTC, then every zone under its area, with its country and its offset
+    (Europe: Rome, Italy (UTC+01:00)); the country is left out where the place already says it
+    (Argentina, Buenos Aires). The value stays the database's name. A chosen zone the list does not
+    carry (an old alias from a seed disk) keeps a row of its own, so a redraw of the form never swaps
+    it for another one."""
     names = zone_names(root)
+    countries = zone_countries(root)
     out = []
     if selected and selected != "UTC" and selected not in names:
         out.append(f'<option value="{html.escape(selected)}" selected>{html.escape(selected)}</option>')
@@ -1458,9 +1502,13 @@ def timezone_options(selected, root=ZONEINFO, now=None):
         out.append(f'<optgroup label="{html.escape(area)}">')
         for place, n in sorted(areas[area]):
             off = utc_offset(n, now)
-            lab = place + (" (%s)" % off if off else "")
+            code, country = countries.get(n, ("", ""))
+            lab = place + (", " + country if country and country.lower() not in place.lower() else "")
+            lab += " (%s)" % off if off else ""
             sel = " selected" if n == selected else ""
-            out.append(f'<option value="{html.escape(n)}"{sel}>{html.escape(lab)}</option>')
+            also = COUNTRY_ALSO.get(code, "")
+            also = f' data-s="{html.escape(also)}"' if also else ""
+            out.append(f'<option value="{html.escape(n)}"{also}{sel}>{html.escape(lab)}</option>')
         out.append("</optgroup>")
     return "\n".join(out)
 
@@ -1492,11 +1540,11 @@ def form_page(error="", vals=None, csrf=""):
       <select id="k" name="keymap">{options_html(KEYMAPS, v.get('keymap') or 'us')}</select>
     </div></div>
     <label for="tz">Timezone</label>
-    <input id="tzq" type="search" placeholder="Search: rome, new york, asia, +05:30" aria-label="Search the time zones" autocomplete="off" hidden>
+    <input id="tzq" type="search" placeholder="Search: rome, italy, new york, +05:30" aria-label="Search the time zones" autocomplete="off" hidden>
     <select id="tz" name="timezone"{'' if v.get('timezone') else ' data-auto="1"'}>{timezone_options(v.get('timezone') or 'UTC')}</select>
     <div class="sub pick" id="tzc"></div>
     <div class="sub">Used for the system clock, Zabbix, and Argus notifications (changeable later in Argus &rarr; Settings).
-    Every zone this VM knows, with its offset from UTC today; it starts on your browser's zone.</div>
+    Every zone this VM knows, with its country and its offset from UTC today; it starts on your browser's zone.</div>
 
     <h2>Administrator</h2>
     <label for="e">Email</label>

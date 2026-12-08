@@ -18,6 +18,10 @@ GitHub Release from the matching section below.
   with the hyphen drawn between them, on the form for a new core and on the restore form: the
   single field with `XXXX-XXXX` in it left it unclear whether the hyphen is typed (it never had to
   be). Each character moves on to the next box, and a pasted code fills them all.
+- **Core VM image, first-boot page: each time zone shows its country, and the search finds it.**
+  Zones are named by a city, and the city is not always the one you would guess (India is
+  Kolkata, Vietnam is Ho Chi Minh): the list now reads Tokyo, Japan (UTC+09:00), and typing a
+  country (italy, japan, united kingdom) finds its zones. The zone saved is the same as before.
 
 ### Fixed
 - **Restore at first boot: a check that failed sent you back to the first page with no reason

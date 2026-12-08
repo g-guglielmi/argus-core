@@ -98,6 +98,36 @@ class TimezoneListTest(unittest.TestCase):
         # Daylight saving moves the offset the page shows.
         self.assertIn(">Rome (UTC+02:00)<", FB.timezone_options("UTC", self.root, SUMMER))
 
+    def test_each_zone_shows_its_country_unless_the_place_says_it(self):
+        for n in ("Europe/Rome", "Europe/London", "America/Argentina/Buenos_Aires", "Africa/Abidjan",
+                  "Asia/Tokyo"):
+            self.zone(n)
+        with open(os.path.join(self.root, "zone.tab"), "w", encoding="utf-8") as f:
+            f.write("# codes\tcoordinates\tTZ\n")
+            for code, n in (("IT", "Europe/Rome"), ("GB", "Europe/London"),
+                            ("AR", "America/Argentina/Buenos_Aires"), ("CI", "Africa/Abidjan"),
+                            ("ZZ", "Asia/Tokyo")):
+                f.write("%s\t+0000+00000\t%s\n" % (code, n))
+        with open(os.path.join(self.root, "iso3166.tab"), "w", encoding="utf-8") as f:
+            f.write("# ISO 3166 alpha-2 country codes\n")
+            f.write("IT\tItaly\nGB\tBritain (UK)\nAR\tArgentina\nCI\tCôte d'Ivoire\n")
+        html = FB.timezone_options("Europe/Rome", self.root, WINTER)
+        self.assertIn('<option value="Europe/Rome" selected>Rome, Italy (UTC+01:00)</option>', html)
+        # The database's own name is shown; the words people type for it are searched, not shown.
+        self.assertIn('<option value="Europe/London" data-s="united kingdom england scotland wales">'
+                      'London, Britain (UK) (UTC+00:00)</option>', html)
+        self.assertIn(">Argentina, Buenos Aires (UTC-03:00)<", html)
+        self.assertIn(">Abidjan, Côte d&#x27;Ivoire (UTC+00:00)<", html)
+        # A code the country list does not carry: the place alone.
+        self.assertIn('<option value="Asia/Tokyo">Tokyo (UTC+09:00)</option>', html)
+        self.assertEqual(html.count(" selected"), 1)
+
+    def test_without_the_country_list_the_places_alone(self):
+        self.zone("Europe/Rome")
+        self.zone_tab("Europe/Rome")
+        self.assertEqual(FB.zone_countries(self.root), {})
+        self.assertIn(">Rome (UTC+01:00)<", FB.timezone_options("UTC", self.root, WINTER))
+
     def test_a_chosen_zone_outside_the_list_keeps_its_row(self):
         self.zone("Europe/Rome")
         self.zone_tab("Europe/Rome")
