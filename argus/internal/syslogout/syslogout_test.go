@@ -109,6 +109,11 @@ func TestForwarderTCP(t *testing.T) {
 			t.Fatalf("message %d never came", i)
 		}
 	}
+	// The server can read the last message before the forwarder counts it as sent.
+	deadline = time.Now().Add(5 * time.Second)
+	for f.Status().Sent != 3 && time.Now().Before(deadline) {
+		time.Sleep(20 * time.Millisecond)
+	}
 	if s := f.Status(); s.Sent != 3 || s.Dropped != 0 {
 		t.Fatalf("status %+v", s)
 	}
