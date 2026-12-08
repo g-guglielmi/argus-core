@@ -13,6 +13,8 @@ GitHub Release from the matching section below.
 
 ## [Unreleased]
 
+## [0.9.33] - 2026-12-08
+
 ### Changed
 - **Core VM image, first-boot page: the setup code is typed into eight boxes.** Four and four,
   with the hyphen drawn between them, on the form for a new core and on the restore form: the
