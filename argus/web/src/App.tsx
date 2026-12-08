@@ -1580,7 +1580,7 @@ function ProbeKitDialog({ p, onChanged, onClose }: { p: Proxy; onChanged: () => 
             <div className="hs-title">Its hosts</div>
             <div className="hs-note">
               {mine.hosts === 0 ? 'It monitors no hosts. ' : `It monitors ${mine.hosts} host${mine.hosts === 1 ? '' : 's'}. `}
-              While it is away its being offline doesn't alert, and its hosts' alerts are held.{' '}
+              While it is away its hosts' alerts are held, and its going quiet is told once as a system notice, not an alert. It alerts as any probe does when it doesn't come back from a reboot, or when it still checks in but its probe sends nothing.{' '}
               {mine.days > 0
                 ? <>After {mine.days} days away (Settings, Probes) they are removed, from Zabbix and from Argus; their incidents and alerts stay in the history.</>
                 : 'They are never removed by themselves (Settings, Probes: Field kit hosts kept for 0 days).'}

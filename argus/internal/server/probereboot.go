@@ -50,7 +50,12 @@ func (rw rebootWindow) normal() rebootWindow {
 
 // loadProbeWindow reads the fleet's probe reboot window (the default when unset or unparseable).
 func (s *Server) loadProbeWindow(ctx context.Context) rebootWindow {
-	raw, ok, err := s.st.MetaGet(ctx, probeRebootWindowKey)
+	return loadProbeWindowFrom(ctx, s.st)
+}
+
+// loadProbeWindowFrom is loadProbeWindow for the notifier, which runs apart from the server.
+func loadProbeWindowFrom(ctx context.Context, st *store.Store) rebootWindow {
+	raw, ok, err := st.MetaGet(ctx, probeRebootWindowKey)
 	if err != nil || !ok || raw == "" {
 		return defaultProbeWindow()
 	}

@@ -39,6 +39,19 @@ GitHub Release from the matching section below.
   on a light highlight; it is now dark text on a light blue row, the same whether the list or the
   search has focus. The page's browser tab shows the Argus icon, the same one as the app.
 
+## [0.9.32] - 2026-12-06
+
+### Fixed
+- **A field kit that doesn't come back from a reboot now alerts.** A field kit's going quiet never
+  alerted, since a kit away is expected, so a Raspberry Pi kit that patched itself, rebooted in its
+  window and never booted again was found by chance two days later. A kit now alerts like any probe
+  when it went quiet for a reboot (in its reboot window with a reboot pending, or for a Reboot now)
+  and is still gone 15 minutes later, and when it still checks in to Argus but its probe sends
+  Zabbix nothing for 10 minutes: it is on a network then, and its probe is broken. The alert says
+  which. Any other silence of 15 minutes is told once as a system notice ("Field kit X went quiet"),
+  with an all-clear when it is back: unplugged on purpose, there is nothing to do. Kits already away
+  for over a day when this version starts are not told about.
+
 ## [0.9.31] - 2026-12-01
 
 ### Changed

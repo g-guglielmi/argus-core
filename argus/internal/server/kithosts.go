@@ -15,8 +15,9 @@ import (
 	"argus/internal/zabbix"
 )
 
-// A field kit's hosts (DESIGN 18): while the kit is away its being offline doesn't alert (the
-// notifier, kitAwayMuted) and its hosts are held by its site's probe, as any probe's are. Once it
+// A field kit's hosts (DESIGN 18): while the kit is away its being offline doesn't alert unless it
+// went quiet for a reboot or its probe stopped while it checks in (kitquiet.go), and its hosts are
+// held by its site's probe, as any probe's are. Once it
 // has been away the Field kit hosts kept for days (Settings, Probes; 0 = never), the hosts it
 // monitors are removed, from Zabbix and from Argus; its own Probe host stays. An admin can remove
 // them at once from its Field kit popup, before taking it to the next network.
@@ -205,26 +206,6 @@ func joinComma(s []string) string {
 			out += ", "
 		}
 		out += v
-	}
-	return out
-}
-
-// kitProbeHosts are the Probe hosts of the field kits (by host id), whose not reporting the
-// notifier never alerts: a kit away is expected. Nothing when there is no kit (no extra call).
-func kitProbeHosts(ctx context.Context, st *store.Store, zbx *zabbix.Client, m masterSet) map[string]bool {
-	kits, err := st.ProbeKits(ctx)
-	if err != nil || len(kits) == 0 {
-		return nil
-	}
-	proxies, err := zbx.Proxies(ctx)
-	if err != nil {
-		return nil
-	}
-	out := map[string]bool{}
-	for _, p := range proxies {
-		if hostID, ok := m.probeHost[p.ProxyID]; ok && kits[p.Name] {
-			out[hostID] = true
-		}
 	}
 	return out
 }

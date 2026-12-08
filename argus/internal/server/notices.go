@@ -74,6 +74,9 @@ type notice struct {
 	// pool groups an event with its siblings (one fleet update: "probe|7.0.31-r32"); member is its
 	// line in the pooled message ("site1 (was 7.0.31-r31)"). Empty = told on its own.
 	pool, member string
+	// silent: a condition that holds but isn't told (a field kit away since long before Argus looked);
+	// one told already still gets its all-clear.
+	silent bool
 }
 
 const (
@@ -182,6 +185,7 @@ func (s *Server) startNotices(ctx context.Context) {
 }
 
 func (s *Server) noticeTick(ctx context.Context) {
+	setClockZone(s.coreClockTZ()) // for the notifier's field kits (kitquiet.go)
 	if testrestore.Active() {
 		return // a test restore sends no system notices either
 	}
@@ -213,7 +217,7 @@ func (s *Server) noticeTick(ctx context.Context) {
 	if err == nil {
 		now := time.Now()
 		for _, n := range conds {
-			if now.Sub(time.Unix(since[n.key], 0)) >= n.minAge {
+			if !n.silent && now.Sub(time.Unix(since[n.key], 0)) >= n.minAge {
 				s.tellOnce(ctx, n, store.NoticeFact, dests, since[n.key])
 			}
 		}
@@ -474,6 +478,7 @@ func (s *Server) probeNotices(ctx context.Context) (conds, events []notice) {
 		}
 	}
 	conds = append(conds, s.probeReportNotices(ctx, agents)...)
+	conds = append(conds, s.kitQuietNotices(ctx, agents, windowClock(s.mgr), time.Now().Unix())...)
 	return conds, events
 }
 
