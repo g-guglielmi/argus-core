@@ -422,7 +422,11 @@ class RestoreFlowTest(unittest.TestCase):
         self.assertEqual(self.patch_runs(), 1, "a restored VM installs Debian's pending updates too")
 
     def patch_runs(self):
-        """The patch run after the setup: started once, as a timer that outlives the page."""
+        """The patch run after the setup: started once, as a timer that outlives the page. The run starts
+        it just after it writes the done marker the tests wait for, so it is waited for here too."""
+        end = time.time() + 10
+        while time.time() < end and not any(c[:1] == ["systemd-run"] for c in self.commands):
+            time.sleep(0.05)
         runs = [c for c in self.commands if c[:1] == ["systemd-run"]]
         for c in runs:
             self.assertIn("--unit=argus-first-patch", c)
