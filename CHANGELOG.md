@@ -13,6 +13,8 @@ GitHub Release from the matching section below.
 
 ## [Unreleased]
 
+## [0.9.34] - 2026-12-15
+
 ### Security
 - **Go 1.27.5 and golang.org/x/net 0.64.0.** Four Go advisories published this week reach code
   Argus runs: GO-2026-7052 and GO-2026-7051 (HTTP/2 and the HTTP client, excessive CPU use),
