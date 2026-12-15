@@ -13,6 +13,11 @@ GitHub Release from the matching section below.
 
 ## [Unreleased]
 
+### Security
+- **Go 1.27.5 and golang.org/x/net 0.64.0.** Four Go advisories published this week reach code
+  Argus runs: GO-2026-7052 and GO-2026-7051 (HTTP/2 and the HTTP client, excessive CPU use),
+  GO-2026-7049 (net/http) and GO-2026-7038 (encoding/json). Argus is built with the fixed versions.
+
 ### Changed
 - **Dependencies**: modernc.org/sqlite 1.64.0, golang.org/x/crypto 0.60.0, golang.org/x/sys
   0.51.0, vite 8.4.1, @vitejs/plugin-react 6.3.1; in CI actions/setup-node 7.2.0.
