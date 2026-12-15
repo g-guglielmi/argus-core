@@ -13,6 +13,10 @@ GitHub Release from the matching section below.
 
 ## [Unreleased]
 
+### Changed
+- **Dependencies**: modernc.org/sqlite 1.64.0, golang.org/x/crypto 0.60.0, golang.org/x/sys
+  0.51.0, vite 8.4.1, @vitejs/plugin-react 6.3.1; in CI actions/setup-node 7.2.0.
+
 ## [0.9.33] - 2026-12-08
 
 ### Changed
