@@ -140,6 +140,9 @@ span.muted, p.muted { color: var(--muted); }
 /* The menu list: it scrolls on its own when the window is too short for it (a laptop zoomed in), so the
    logo and the account button stay put and the page behind doesn't scroll instead. */
 .side-nav { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 2px; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+/* Nothing in the list shrinks: without this a short window squashed the section labels (their overflow is hidden,
+   so flexbox let them go below their own height) instead of scrolling the list. */
+.side-nav > * { flex-shrink: 0; }
 .side-foot { margin-top: auto; display: flex; flex-direction: column; gap: 4px; padding-top: 10px; border-top: 1px solid var(--border); }
 /* Running version in the sidebar footer; amber + "update available" when Settings has something to do. */
 .side-ver { display: flex; align-items: center; gap: 8px; width: 100%; padding: 2px 10px 6px; background: none; border: none; font: inherit; font-size: 11px; color: var(--faint); text-align: left; cursor: default; }

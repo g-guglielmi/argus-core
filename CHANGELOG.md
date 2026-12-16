@@ -13,6 +13,12 @@ GitHub Release from the matching section below.
 
 ## [Unreleased]
 
+### Fixed
+- **The sidebar's section titles were cut in half on a short window.** When the menu was taller
+  than the window (a laptop, or the browser zoomed in), the titles Watch, Configure and Admin were
+  squashed to half their height instead of the menu scrolling. They now keep their full height and
+  the menu scrolls.
+
 ## [0.9.34] - 2026-12-15
 
 ### Security
