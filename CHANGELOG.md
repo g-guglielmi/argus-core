@@ -13,6 +13,8 @@ GitHub Release from the matching section below.
 
 ## [Unreleased]
 
+## [0.9.35] - 2026-12-16
+
 ### Fixed
 - **The sidebar's section titles were cut in half on a short window.** When the menu was taller
   than the window (a laptop, or the browser zoomed in), the titles Watch, Configure and Admin were
