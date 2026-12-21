@@ -702,7 +702,8 @@ def ensure_tool(binary, package):
         return
     log("argus-backup: installing %s" % package)
     env = dict(os.environ, DEBIAN_FRONTEND="noninteractive")
-    install = ["apt-get", "install", "-y", "--no-install-recommends", "-o", "DPkg::Lock::Timeout=300", package]
+    # Changed config files are kept without asking: a question would read end of file and fail.
+    install = ["apt-get", "install", "-y", "--no-install-recommends", "-o", "DPkg::Lock::Timeout=300", "-o", "Dpkg::Options::=--force-confdef", "-o", "Dpkg::Options::=--force-confold", package]
     try:
         run(install, env=env, timeout=900)
     except Fail:

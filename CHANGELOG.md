@@ -13,6 +13,16 @@ GitHub Release from the matching section below.
 
 ## [Unreleased]
 
+### Fixed
+- **A Zabbix update could stop half way and leave the Zabbix server package half installed.**
+  Zabbix 7.0.33 ships a new default `zabbix_server.conf`, and the core's copy is changed on
+  purpose (first boot writes the database login, TLS and tuning lines into it). The package
+  manager then asks whether to keep or replace the file; with no one to answer, it stopped and
+  left the server package unfinished. The Zabbix update in Argus, the TimescaleDB update, the
+  restore, the backup tools and the guest agent installer now keep the current config files
+  without asking. If an update by hand already stopped this way, run
+  `sudo dpkg --force-confold --configure -a` and then `sudo systemctl restart zabbix-server`.
+
 ## [0.9.36] - 2026-12-21
 
 ### Changed

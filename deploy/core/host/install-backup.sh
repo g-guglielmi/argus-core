@@ -22,7 +22,7 @@ export DEBIAN_FRONTEND=noninteractive
 
 echo "==> backup tools (gpg, rsync, SMB client, rclone for S3)"
 apt-get update -qq || true
-apt-get install -y --no-install-recommends gnupg rsync cifs-utils rclone python3 || \
+apt-get install -y --no-install-recommends -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold gnupg rsync cifs-utils rclone python3 || \
   echo "   (!) some packages did not install; argus-backup installs what a target needs when it first uses it"
 
 install -m 0755 "$HERE/argus-backup" /usr/local/sbin/argus-backup

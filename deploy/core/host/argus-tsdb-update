@@ -255,7 +255,7 @@ done
 put_back() { # shellcheck disable=SC2086
   unhold
   [ "$move" = 1 ] && pin_back
-  DEBIAN_FRONTEND=noninteractive apt-get install -y --allow-downgrades -o DPkg::Lock::Timeout=300 $olds 9>&- || true
+  DEBIAN_FRONTEND=noninteractive apt-get install -y --allow-downgrades -o DPkg::Lock::Timeout=300 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold $olds 9>&- || true
   hold
   pg_restart || true
 }
@@ -267,7 +267,7 @@ if [ "$need_pkg" = 1 ]; then
   unhold
   [ "$move" = 1 ] && pin_set "${target%.*}"
   # shellcheck disable=SC2086
-  if ! DEBIAN_FRONTEND=noninteractive apt-get install -y -o DPkg::Lock::Timeout=300 $news 9>&-; then
+  if ! DEBIAN_FRONTEND=noninteractive apt-get install -y -o DPkg::Lock::Timeout=300 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold $news 9>&-; then
     [ "$move" = 1 ] && pin_back
     hold
     zabbix_back

@@ -67,8 +67,10 @@ fi
 pkgs="$(dpkg-query -W -f='${Package} ' 'zabbix-*' 2>/dev/null)"
 [ -n "$pkgs" ] || exit 0
 logger -t argus-zbx-update "updating Zabbix $zi -> $zc ($why): $pkgs"
+# Keep the config files as they are (first boot writes zabbix_server.conf): when a release ships a new
+# default, dpkg would ask keep or replace, read end of file and leave the package half installed.
 # shellcheck disable=SC2086
-if DEBIAN_FRONTEND=noninteractive apt-get install -y --only-upgrade -o DPkg::Lock::Timeout=300 $pkgs 9>&-; then
+if DEBIAN_FRONTEND=noninteractive apt-get install -y --only-upgrade -o DPkg::Lock::Timeout=300 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold $pkgs 9>&-; then
   systemctl restart zabbix-server 9>&- || true
   logger -t argus-zbx-update "Zabbix updated to $zc; zabbix-server restarted"
   result done "zabbix-server restarted on the new version"

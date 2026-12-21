@@ -2507,7 +2507,10 @@ behind its own fleet. The §14c file channel closes that gap: the host reporter 
 candidate `zabbix-server-pgsql` version to `os-status.json`, the Updates page shows "core x.y.z /
 candidate / fleet" with a second operator mask (notify-only default), Argus mirrors it to
 `zbx-update-window.json`, and a host timer (`argus-zbx-update`, every 5 min) applies
-`apt-get install --only-upgrade zabbix-*` in the window - **same major.minor line only** (the repo
+`apt-get install --only-upgrade zabbix-*` in the window, keeping the config files first boot changed
+(`--force-confdef --force-confold`, as every apt install in the host tools does: Zabbix 7.0.33 shipped
+a new default `zabbix_server.conf`, and without them dpkg asks, reads end of file and leaves the
+package half installed) - **same major.minor line only** (the repo
 pinning makes majors unreachable anyway; the script double-guards) - then restarts `zabbix-server`
 (a seconds-long blip the proxies buffer through) and re-reports. **Major Zabbix upgrades stay a
 planned manual event**: DB migration on first start + Timescale compatibility, snapshot first.

@@ -222,7 +222,8 @@ def install_timescaledb(version):
         os.makedirs(os.path.dirname(TS_PIN), exist_ok=True)
         with open(TS_PIN, "w", encoding="utf-8", newline="\n") as f:
             f.write("Package: timescaledb-2-*\nPin: version %s.*\nPin-Priority: 1001\n" % major_minor(version))
-        run(["apt-get", "install", "-y", "--allow-downgrades", "-o", "DPkg::Lock::Timeout=300"] + ["%s=%s" % (p, version) for p in pkgs],
+        # Changed config files are kept without asking: a question would read end of file and fail.
+        run(["apt-get", "install", "-y", "--allow-downgrades", "-o", "DPkg::Lock::Timeout=300", "-o", "Dpkg::Options::=--force-confdef", "-o", "Dpkg::Options::=--force-confold"] + ["%s=%s" % (p, version) for p in pkgs],
             env=dict(os.environ, DEBIAN_FRONTEND="noninteractive"))
     except (Fail, OSError) as e:
         if pin_was is None:

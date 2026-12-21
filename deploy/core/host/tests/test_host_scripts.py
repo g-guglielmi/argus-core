@@ -2127,6 +2127,31 @@ class PatchingTest(unittest.TestCase):
         zbx = script_body("argus-zbx-update")
         self.assertIn('"$TSDB" window', zbx, "the Zabbix window takes the TimescaleDB patch releases along")
 
+class AptKeepsConfigTest(unittest.TestCase):
+    """INCIDENT 2026-12-21: Zabbix 7.0.33 shipped a new default zabbix_server.conf, which first boot
+    changes on purpose. An apt install without these options stops at dpkg's keep-or-replace question,
+    reads end of file (no terminal) and leaves the package half installed."""
+
+    SHELL = re.compile(r"apt-get\s+(?:-\S+\s+)*install\b")
+    PY = re.compile(r'"apt-get",\s*"install"')
+
+    def test_every_apt_install_keeps_the_config_files(self):
+        found = []
+        for name in sorted(os.listdir(HOST)):
+            path = os.path.join(HOST, name)
+            if not os.path.isfile(path):
+                continue
+            with open(path, encoding="utf-8", errors="replace") as fh:
+                for n, line in enumerate(fh, 1):
+                    if line.lstrip().startswith("#"):
+                        continue
+                    if self.SHELL.search(line) or self.PY.search(line) or "apt_get() {" in line:
+                        found.append("%s:%d" % (name, n))
+                        for opt in ("--force-confdef", "--force-confold"):
+                            self.assertIn(opt, line, "%s:%d runs apt without %s" % (name, n, opt))
+        self.assertGreaterEqual(len(found), 7, found)
+
+
 class ConsoleTest(unittest.TestCase):
     """argus-console (DESIGN 14f): the menu's actions, driven through faked commands and a rooted file tree."""
 
