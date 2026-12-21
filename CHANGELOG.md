@@ -13,6 +13,13 @@ GitHub Release from the matching section below.
 
 ## [Unreleased]
 
+## [0.9.36] - 2026-12-21
+
+### Changed
+- **Dependencies**: golang.org/x/net 0.65.0, golang.org/x/crypto 0.61.0, golang.org/x/image
+  0.49.0, gopdf 0.39.1, flag-icons 7.8.0, vite 8.4.3, @types/react 19.3.4; in CI
+  softprops/action-gh-release 3.0.6.
+
 ## [0.9.35] - 2026-12-16
 
 ### Fixed
