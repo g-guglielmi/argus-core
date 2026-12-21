@@ -13,6 +13,8 @@ GitHub Release from the matching section below.
 
 ## [Unreleased]
 
+## [0.9.37] - 2026-12-22
+
 ### Fixed
 - **A Zabbix update could stop half way and leave the Zabbix server package half installed.**
   Zabbix 7.0.33 ships a new default `zabbix_server.conf`, and the core's copy is changed on
