@@ -7,7 +7,7 @@ require (
 	github.com/go-webauthn/webauthn v0.18.2
 	github.com/kdomanski/iso9660 v0.4.0
 	github.com/pquerna/otp v1.5.0
-	github.com/signintech/gopdf v0.39.1
+	github.com/signintech/gopdf v0.40.0
 	golang.org/x/crypto v0.61.0
 	golang.org/x/image v0.49.0
 	golang.org/x/net v0.65.0
