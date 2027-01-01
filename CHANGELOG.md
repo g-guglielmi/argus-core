@@ -13,6 +13,16 @@ GitHub Release from the matching section below.
 
 ## [Unreleased]
 
+### Changed
+- **TimescaleDB no longer reports usage statistics to its makers.** By default it sends them once a
+  day, so every core contacted a third party nobody had chosen. It is now off, on new cores and, with
+  this update, on existing ones: nothing to run, and the database is not restarted. Updates are not
+  affected, Argus reads new versions from the package repository. To turn it back on, run
+  `ALTER SYSTEM SET timescaledb.telemetry_level = 'basic'` in PostgreSQL and reload it.
+- **Dependencies**: golang.org/x/crypto 0.62.0, gopdf 0.41.0, flag-icons 7.10.0, TypeScript 7.1.2, vite
+  8.4.6, @vitejs/plugin-react 6.4.0, the refreshed Go 1.27.5 build image; in CI
+  softprops/action-gh-release 3.1.1.
+
 ## [0.9.37] - 2026-12-22
 
 ### Fixed

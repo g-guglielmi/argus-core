@@ -1373,8 +1373,9 @@ class SizingTest(unittest.TestCase):
 
         def fake_run(args, **kw):
             calls.append(args)
-            with open(pgconf, "w") as fh:
-                fh.write("shared_buffers = 4GB\n")
+            if "timescaledb-tune" in args[0]:
+                with open(pgconf, "w") as fh:
+                    fh.write("shared_buffers = 4GB\n")
             return types.SimpleNamespace(returncode=0)
         self.mod.subprocess = types.SimpleNamespace(run=fake_run)
         self.mod.shutil = types.SimpleNamespace(which=lambda name: "/usr/bin/timescaledb-tune")
@@ -1382,7 +1383,7 @@ class SizingTest(unittest.TestCase):
         with contextlib.redirect_stdout(out):
             rc = self.mod.main(["--apply", "--postgres", "--tune", "--ram-gb", "16", "--cores", "8", "--conf", conf, "--pg-conf-dir", pgd])
         self.assertEqual(rc, 0)
-        self.assertEqual(calls[0][0], "/usr/bin/timescaledb-tune")
+        self.assertIn(["/usr/bin/timescaledb-tune", "--quiet", "--yes"], calls)
         self.assertIn("settings changed for this machine", out.getvalue())
         self.assertIn("restart to apply: systemctl restart postgresql", out.getvalue())
         # a second boot finds everything in place: nothing to restart
@@ -1417,6 +1418,48 @@ class SizingTest(unittest.TestCase):
             self.mod.main(["--apply", "--zabbix", "--restart", "--ram-gb", "8", "--cores", "4", "--conf", conf])
         self.assertEqual(len(calls), 1)
         self.assertIn("unchanged", out.getvalue())
+
+    def test_timescaledb_telemetry_is_off_and_needs_a_reload_only(self):
+        tmp = tempfile.mkdtemp()
+        pgd = os.path.join(tmp, "conf.d")
+        os.makedirs(pgd)
+        calls = []
+        self.mod.subprocess = types.SimpleNamespace(run=lambda args, **kw: calls.append(args), SubprocessError=subprocess.SubprocessError)
+        argv = ["--apply", "--postgres", "--ram-gb", "8", "--cores", "4", "--pg-conf-dir", pgd]
+        # an existing core, sized before this setting existed
+        with open(os.path.join(pgd, "argus-sizing.conf"), "w") as fh:
+            fh.write(self.mod.render_dropin({"max_connections": 200}, 8, 4))
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(self.mod.main(argv), 0)
+        p = os.path.join(pgd, "argus-telemetry.conf")
+        with open(p) as fh:
+            live = [ln for ln in fh.read().splitlines() if ln and not ln.startswith("#")]
+        self.assertEqual(live, ["timescaledb.telemetry_level = 'off'"])
+        self.assertEqual(calls, [["systemctl", "--no-block", "try-reload-or-restart", "postgresql"]])
+        self.assertNotIn("restart to apply", out.getvalue(), "a reload is enough")
+        # the next boot finds it in place; a file that was changed is put back
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.mod.main(argv)
+        self.assertEqual(len(calls), 1)
+        with open(p, "w") as fh:
+            fh.write("timescaledb.telemetry_level = 'basic'\n")
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.mod.main(argv)
+        self.assertEqual(len(calls), 2)
+        with open(p) as fh:
+            self.assertEqual(fh.read(), self.mod.TELEMETRY_TEXT)
+
+    def test_showing_the_sizes_writes_no_telemetry_file(self):
+        pgd = tempfile.mkdtemp()
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.mod.main(["--postgres", "--ram-gb", "8", "--cores", "4", "--pg-conf-dir", pgd])
+        self.assertEqual(os.listdir(pgd), [])
+
+    def test_setup_turns_telemetry_off_before_the_extension_exists(self):
+        with open(os.path.join(CORE_DEPLOY, "setup-core.sh"), encoding="utf-8") as fh:
+            text = fh.read()
+        self.assertLess(text.index("argus-size-zabbix\" --apply --postgres"), text.index("CREATE EXTENSION IF NOT EXISTS timescaledb"))
 
     def test_tune_without_the_tool_is_said_and_not_fatal(self):
         tmp = tempfile.mkdtemp()

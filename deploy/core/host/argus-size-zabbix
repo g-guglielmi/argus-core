@@ -25,6 +25,10 @@
 # it at once (the host tools run the boot unit again after an update); at boot the server isn't
 # running yet and starts with it.
 #
+# Next to the connection limit goes a second drop-in, argus-telemetry.conf: TimescaleDB's usage
+# reporting, off. It is here because this already runs where that has to be said: before a new
+# core's database first starts, and after every core update on the ones that exist.
+#
 # The sizes scale with RAM and cores and never go below the snippet's values, so a small lab VM
 # keeps small caches (about 7 % of its RAM in Zabbix shared memory) and a 16 GB, 8 core production
 # VM gets the numbers the sizing pass arrived at: 13k sensors, 19 proxies, ~300 values/s.
@@ -41,6 +45,13 @@ import time
 ZBX_CONF = "/etc/zabbix/zabbix_server.conf"
 PG_CONF_GLOB = "/etc/postgresql/*/main/conf.d"
 PG_DROPIN = "argus-sizing.conf"
+PG_TELEMETRY = "argus-telemetry.conf"
+TELEMETRY_TEXT = (
+    "# Written by argus-size-zabbix (Argus core): TimescaleDB does not report usage statistics to its\n"
+    "# makers. Argus reads new versions from the package repository. This file is rewritten at every\n"
+    "# boot; to turn reporting on, which wins over this file:\n"
+    "#   ALTER SYSTEM SET timescaledb.telemetry_level = 'basic'; SELECT pg_reload_conf();\n"
+    "timescaledb.telemetry_level = 'off'\n")
 BEGIN = "# --- sized by argus-size-zabbix"
 END = "# --- end of argus-size-zabbix ---"
 
@@ -120,6 +131,15 @@ def same_block(a, b):
 def restart_zabbix():
     """Restart the Zabbix server if it runs (never queue a start: at boot this unit runs before it)."""
     subprocess.run(["systemctl", "--no-block", "try-restart", "zabbix-server"], check=False, timeout=30)
+
+
+def reload_postgres():
+    """Have a running PostgreSQL read its settings again. No connection is dropped, and a stopped one
+    (at boot this runs before it) is left alone: it reads them when it starts."""
+    try:
+        subprocess.run(["systemctl", "--no-block", "try-reload-or-restart", "postgresql"], check=False, timeout=30)
+    except (OSError, subprocess.SubprocessError) as e:
+        print("could not reload PostgreSQL (%s): the setting applies at its next start" % e, file=sys.stderr)
 
 
 def render_dropin(postgres, ram_gb, cores):
@@ -205,10 +225,11 @@ def main(argv=None):
                 print("unchanged: %s" % args.conf)
     if do_pg:
         print("  %-24s %d" % ("max_connections", postgres["max_connections"]))
+        print("  %-24s %s" % ("TimescaleDB telemetry", "off"))
         if args.apply:
             d = args.pg_conf_dir or (sorted(glob.glob(PG_CONF_GLOB)) or [None])[-1]
             if not d or not os.path.isdir(d):
-                print("no PostgreSQL conf.d directory found: the connection limit stays as it is", file=sys.stderr)
+                print("no PostgreSQL conf.d directory found: its settings stay as they are", file=sys.stderr)
             else:
                 p = os.path.join(d, PG_DROPIN)
                 text = render_dropin(postgres, ram_gb, cores)
@@ -216,6 +237,11 @@ def main(argv=None):
                     write(p, text)
                     restart.append("postgresql")
                 print("written: %s" % p)
+                p = os.path.join(d, PG_TELEMETRY)
+                if not os.path.exists(p) or read(p) != TELEMETRY_TEXT:
+                    write(p, TELEMETRY_TEXT)
+                    reload_postgres()  # this one needs no restart
+                    print("written: %s" % p)
             if args.tune:
                 changed = run_tune()
                 if changed is None:

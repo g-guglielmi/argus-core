@@ -66,6 +66,7 @@ Pin: version 2.28.*
 Pin-Priority: 1001
 PIN
 echo "shared_preload_libraries = 'timescaledb'" > "/etc/postgresql/$PG/main/conf.d/timescaledb.conf"
+python3 "$SRC/deploy/core/host/argus-size-zabbix" --apply --postgres >/dev/null 2>&1 || die "argus-size-zabbix"
 pg_ctlcluster "$PG" main start || die "PostgreSQL did not start"
 for _ in $(seq 1 30); do runuser -u postgres -- psql -X -At -c "select 1" >/dev/null 2>&1 && break; sleep 1; done
 echo "    PostgreSQL $(runuser -u postgres -- psql -X -At -c 'show server_version'), TimescaleDB package $OLD"
@@ -81,6 +82,7 @@ sql "ALTER TABLE history SET (timescaledb.compress, timescaledb.compress_segment
 sql "SELECT add_compression_policy('history', compress_after => 612000)" >/dev/null || die "add_compression_policy"
 sql "INSERT INTO history (itemid, clock, value) SELECT i, extract(epoch FROM now())::integer - d * 86400 - s * 600, i * 1.5 + s FROM generate_series(1, 20) i, generate_series(0, 12) d, generate_series(0, 20) s" >/dev/null || die "insert"
 ROWS="$(sql "select count(*) || ' ' || sum(value) from history")"
+check "TimescaleDB telemetry is off" "$(sql "show timescaledb.telemetry_level")" "off"
 check "the database starts on $FROM_VERSION" "$(sql "select extversion from pg_extension where extname = 'timescaledb'")" "$FROM_VERSION"
 
 # systemd's part: the real cluster is restarted, zabbix-server is only noted.

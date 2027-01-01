@@ -2438,6 +2438,12 @@ the TLS snippet, so its values win), and a hand-installed core runs it once afte
 snippet. The sizes scale with RAM and cores (about 7 % of RAM in Zabbix shared memory) and never
 go below the snippet's.
 The probe image carries its ceilings in its next revision.
+The same tool turns **TimescaleDB's telemetry off** (`argus-telemetry.conf`, a second drop-in next to
+the connection limit): by default TimescaleDB reports usage statistics to its makers once a day, and a
+monitoring server should not contact a third party nobody chose. Its one use, news of a new version,
+Argus gets from the package repository. A new core has the file before the extension exists; an
+existing one gets it with its next core update, by a reload. `ALTER SYSTEM` wins over the file, for
+whoever wants the reporting on.
 
 **Sensor census (the pills, the Overview, the status pages).** The census reads every host item,
 every open problem and their triggers, so its cost grows with the fleet. It is built on the core in
@@ -2832,7 +2838,7 @@ drop-down. The steps:
 
 1. **system** - hostname/tz/keymap + the local Debian sudo user (console + SSH access; password
    login over SSH for this account only, no docker group).
-2. **database** - `argus-size-zabbix` (PostgreSQL's connection limit), `timescaledb-tune` for the deployed RAM, `zabbix` role + DB with a **generated**
+2. **database** - `argus-size-zabbix` (PostgreSQL's connection limit, TimescaleDB telemetry off), `timescaledb-tune` for the deployed RAM, `zabbix` role + DB with a **generated**
    password, schema import, TimescaleDB conversion.
 3. **pki** - CA (`CN=Monitoring Core CA`) + core server cert; CA mounted RO into Argus so **probe
    enrollment works out of the box**. It lives in `/docker/argus/pki` (root's, readable by the

@@ -155,6 +155,9 @@ fi
 if [[ "$SETUP_MODE" == "full" ]]; then
 
 echo "==> [4/8] Tune PostgreSQL for TimescaleDB"
+# The connection limit (timescaledb-tune reads it) and TimescaleDB's usage reporting off, both before
+# the extension exists: it starts reporting soon after that.
+python3 "${SCRIPT_DIR}/host/argus-size-zabbix" --apply --postgres || true
 timescaledb-tune --quiet --yes || true
 systemctl restart postgresql
 

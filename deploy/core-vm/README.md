@@ -54,7 +54,8 @@ checks:
 1. **System** - hostname, timezone, console keymap, and the **local Debian sudo user** (default
    `argus`) with the password you chose - your console and SSH access (password login over SSH is
    allowed for this account only; root and any other account take keys).
-2. **Database** - PostgreSQL's connection limit for *this* VM (`argus-size-zabbix`), `timescaledb-tune`
+2. **Database** - PostgreSQL's connection limit for *this* VM and TimescaleDB's usage reporting off
+   (`argus-size-zabbix`), `timescaledb-tune`
    against its RAM, then the `zabbix` role + database with a **generated password** (root-only in the
    configs, never shown), the Zabbix schema import (the long step), and the TimescaleDB conversion.
 3. **PKI** - a private CA (`CN=Monitoring Core CA`, same convention as `deploy/pki/gen-certs.sh`) +
