@@ -13,6 +13,8 @@ GitHub Release from the matching section below.
 
 ## [Unreleased]
 
+## [0.9.38] - 2027-01-01
+
 ### Changed
 - **TimescaleDB no longer reports usage statistics to its makers.** By default it sends them once a
   day, so every core contacted a third party nobody had chosen. It is now off, on new cores and, with
